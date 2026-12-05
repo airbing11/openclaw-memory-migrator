@@ -43,7 +43,8 @@ function capture() {
 test("LanceDB Pro normalization strips recursive secrets and vectors with counts", async () => {
   const [record] = await loadRecords("lancedb-pro", [join(fixtures, "lancedb-pro.json")]);
   assert.equal(record.source_id, "7");
-  assert.equal(record.text, "Remember the hatch code");
+  assert.equal(record.text, "Remember   the hatch code");
+  assert.equal(record.content_hash, createHash("sha256").update(record.text, "utf8").digest("hex"));
   assert.equal(record.timestamp, "2023-11-14T22:13:20.000Z");
   assert.equal(record.importance, 0.8);
   assert.deepEqual(record.metadata, { topic: "ops", nested: { safe: true } });
@@ -75,8 +76,11 @@ test("detailed loading reports per-input accounting and redaction totals", async
   await writeFile(markdown, "# Title\n\n## Empty\n\n## Kept\nvalue\n");
   const markdownLoaded = await loadRecordsDetailed("markdown", [markdown]);
   assert.equal(markdownLoaded.summary.totals.parsed, 3);
-  assert.equal(markdownLoaded.summary.totals.accepted, 2);
-  assert.equal(markdownLoaded.summary.totals.skipped, 1);
+  assert.equal(markdownLoaded.summary.totals.accepted, 1);
+  assert.equal(markdownLoaded.summary.totals.skipped, 2);
+  assert.equal(markdownLoaded.records[0].text, "## Kept\n\nvalue");
+  assert.equal(markdownLoaded.records[0].metadata.heading, "Kept");
+  assert.equal(markdownLoaded.records[0].content_hash, createHash("sha256").update("## Kept\n\nvalue", "utf8").digest("hex"));
 });
 
 test("release fixture manifest hashes and record counts reconcile", async () => {
@@ -135,6 +139,11 @@ test("Markdown and QMD preserve sections while redacting frontmatter", async () 
   assert.equal(records[0].source, "qmd-markdown");
   assert.equal(records[0].scope, "team");
   assert.equal(records[0].timestamp, "2026-09-08T00:00:00.000Z");
+  assert.equal(records[0].text, "## First\n\nAlpha");
+  assert.equal(records[1].text, "## Second\n\nBeta");
+  assert.equal(records[0].metadata.heading, "First");
+  assert.equal(records[0].content_hash, createHash("sha256").update(records[0].text, "utf8").digest("hex"));
+  assert.notEqual(records[0].content_hash, createHash("sha256").update("First Alpha", "utf8").digest("hex"));
   assert.equal(records[0].provenance.redactions.secret_keys, 1);
   assert.equal(JSON.stringify(records[0]).includes("hidden"), false);
 });
@@ -147,43 +156,56 @@ test("timestamp normalization supports seconds, milliseconds, dates, and invalid
 });
 
 test("audit is deterministic and bounds approximate comparisons", () => {
+  const shared = "alpha beta gamma delta epsilon zeta eta theta iota kappa";
   const records = [
-    createMemoryRecord({ source: "x", source_id: "same", text: "The quick brown fox" }),
-    createMemoryRecord({ source: "x", source_id: "same", text: "The quick brown fox" }),
-    createMemoryRecord({ source: "x", text: "The quick brown fox." }),
-    createMemoryRecord({ source: "x", source_id: "z", text: "Entirely different" }),
+    createMemoryRecord({ source: "x", source_id: "same", text: shared }),
+    createMemoryRecord({ source: "x", source_id: "same", text: shared }),
+    createMemoryRecord({ source: "x", text: `${shared}!` }),
+    createMemoryRecord({ source: "x", source_id: "c", text: `${shared}?` }),
+    createMemoryRecord({ source: "x", source_id: "z", text: "Entirely different material" }),
   ];
   const report = auditRecords(records, { approximateThreshold: 0.9, maxComparisons: 2 });
   assert.equal(report.missing_source_ids, 1);
   assert.deepEqual(report.duplicate_source_ids, ["same"]);
   assert.deepEqual(report.exact_text_duplicates, [[0, 1]]);
+  assert.equal(report.approximate_comparisons.method, "token-jaccard-prefix-filter");
   assert.equal(report.approximate_comparisons.performed, 2);
   assert.equal(report.approximate_comparisons.truncated, true);
   assert.equal(report.approximate_comparisons.total_candidates, 5);
   assert.equal(report.approximate_comparisons.coverage, 0.4);
+  assert.equal(report.approximate_comparisons.exhaustive_edit_distance, false);
+  assert.match(report.approximate_comparisons.coverage_statement, /Incomplete token-Jaccard scan/);
+  assert.ok(report.approximate_text_duplicates.every((hit) => hit.similarity < 1 && hit.complete_text === false));
   assert.deepEqual(report.completeness, {
     exact_audit_complete: true,
     approximate_audit_complete: false,
+    exhaustive_edit_distance: false,
   });
   assert.deepEqual(report.coverage, { approximate_comparisons: 0.4 });
   assert.equal(report.warnings.length, 1);
   assert.deepEqual(report, auditRecords(records, { approximateThreshold: 0.9, maxComparisons: 2 }));
 });
 
-test("audit coverage is correct for a synthetic 1,533-record run", () => {
+test("audit finishes a 1,533-record corpus and reports Jaccard coverage", () => {
   const records = Array.from({ length: 1_533 }, (_, index) => createMemoryRecord({
     source: "synthetic",
     source_id: String(index),
-    text: `synthetic record ${index}`,
+    text: `synthetic record ${index} unique-token-${index}`,
   }));
-  const report = auditRecords(records, { maxComparisons: 10_000 });
-  assert.equal(report.approximate_comparisons.total_candidates, 1_174_278);
-  assert.equal(report.approximate_comparisons.performed, 10_000);
-  assert.equal(
-    report.approximate_comparisons.coverage,
-    Number((10_000 / 1_174_278).toFixed(6)),
-  );
-  assert.equal(report.completeness.approximate_audit_complete, false);
+  const started = Date.now();
+  const report = auditRecords(records);
+  const elapsed = Date.now() - started;
+  assert.equal(report.approximate_comparisons.pair_space, 1_174_278);
+  assert.equal(report.approximate_comparisons.total_candidates, 0);
+  assert.equal(report.approximate_comparisons.performed, 0);
+  assert.equal(report.approximate_comparisons.coverage, 1);
+  assert.equal(report.approximate_comparisons.truncated, false);
+  assert.equal(report.approximate_comparisons.exhaustive_edit_distance, false);
+  assert.equal(report.completeness.approximate_audit_complete, true);
+  assert.match(report.approximate_comparisons.coverage_statement, /Complete token-Jaccard scan/);
+  assert.match(report.approximate_comparisons.coverage_statement, /edit distance/);
+  assert.equal(report.warnings.length, 0);
+  assert.ok(elapsed < 10_000, `1533-record audit took ${elapsed}ms`);
 });
 
 test("JSONL writer emits canonical records", async () => {
@@ -387,10 +409,11 @@ test("CLI exact totals and structured errors keep stdout clean", async () => {
 test("CLI warns on truncated audit and strict mode exits 2", async () => {
   const root = await temporaryDirectory();
   const source = join(root, "input.json");
+  const shared = "alpha beta gamma delta epsilon zeta eta theta iota kappa";
   await writeFile(source, JSON.stringify([
-    { id: "1", text: "first memory", scope: "global" },
-    { id: "2", text: "second memory", scope: "global" },
-    { id: "3", text: "third memory", scope: "global" },
+    { id: "1", text: shared, scope: "global" },
+    { id: "2", text: `${shared}!`, scope: "global" },
+    { id: "3", text: `${shared}?`, scope: "global" },
   ]));
   const stdout = capture();
   const stderr = capture();
