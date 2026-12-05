@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.5
 
 - Preserved Markdown and QMD section structure in the canonical body. Bodies keep
   internal whitespace and fenced code, headings stay on their own lines, and

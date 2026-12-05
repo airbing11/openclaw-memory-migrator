@@ -437,7 +437,7 @@ test("CLI warns on truncated audit and strict mode exits 2", async () => {
 test("CLI help and version are successful and side-effect free", async () => {
   for (const [args, expected] of [
     [["--help"], /Usage: openclaw-memory-migrator/],
-    [["--version"], /^0\.1\.0-rc\.4/m],
+    [["--version"], /^0\.1\.0-rc\.5/m],
   ]) {
     const stdout = capture();
     const stderr = capture();
