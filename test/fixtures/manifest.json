@@ -9,6 +9,12 @@
       "sha256": "cae116e150bcb09e62fb5caf04191cf41ac340f7953571cc7896d7c28936e9fe"
     },
     {
+      "path": "markdown-fidelity.md",
+      "adapter": "markdown",
+      "expected_records": 1,
+      "sha256": "f5ff31c35d5d85c081ac761716b7eeb2b50e9d6cbf9739cd5c7ef7edb8e5c99a"
+    },
+    {
       "path": "notes.qmd",
       "adapter": "qmd",
       "expected_records": 2,
