@@ -56,9 +56,20 @@ See `SKILL.md` and `references/operations.md`.
 2. Confirm old and new dreaming writers cannot run together.
 3. Outside this CLI, enable memory-core, disable the old writer, change the
    single memory slot, and restart through the verified service owner.
-4. Confirm Gateway health, slot ownership, channels, and index builds.
-5. Run the baseline. If it fails, follow the rollback checklist. Do not ask
-   this CLI to roll back, promote, or retire plugins.
+4. Confirm Gateway health, slot ownership, channels, and per-agent index builds.
+5. Compare the before/after automatic-context exclusion findings for required
+   curated files. Separately search for preselected facts and match the
+   returned paths to the expected daily and imported files. A clean doctor
+   exit, a completed index build, and a search hit are different signals.
+6. Run the baseline. If a required check fails or remains unverified, record
+   the blocker and do not mark the cutover successful. Follow the rollback
+   checklist on a health or recall failure. Do not ask this CLI to roll back,
+   promote, or retire plugins.
+
+See [memory provenance checks](../references/operations.md#memory-provenance-checks).
+Leave known quarantined source material out of staging pending owner review,
+and record that exclusion in the reconciliation. Never use a Markdown edit or
+a database change as a trust repair in this workflow.
 
 ## Consume machine-readable output safely
 
