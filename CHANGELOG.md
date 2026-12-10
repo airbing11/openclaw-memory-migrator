@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.6
+
+- Added separate manual cutover checks for automatic-context exclusions,
+  settled indexes, and expected-path retrieval. Missing required evidence
+  blocks cutover sign-off.
+- Documented the OpenClaw 2026.12.5/2026.12.7 provenance distinction in the
+  compatibility reference and updated both operator recipes.
+- No migration runtime changes or automatic trust repair.
+
 ## 0.1.0-rc.5
 
 - Preserved Markdown and QMD section structure in the canonical body. Bodies keep
