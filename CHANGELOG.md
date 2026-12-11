@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.8
+
+- Unified the CLI, GitHub, ClawHub, and SkillHub version number. Release
+  tooling and the CLI read the number from `package.json`.
+- Bundled an offline synthetic quick start for Windows, macOS, and Linux.
+  The demo previews two records without writing migration outputs. Package
+  checks now run the demo outside the source tree.
+- Added English and Chinese guidance for choosing a migration path and
+  recognizing stale retrieval results. Cutover and trust handling remain manual.
+
 ## 0.1.0-rc.6
 
 - Added separate manual cutover checks for automatic-context exclusions,

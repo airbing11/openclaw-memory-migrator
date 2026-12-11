@@ -48,6 +48,17 @@
 
 ## External release gates
 
+- Use the version in `package.json` for the GitHub tag (`v` prefix) and for
+  the ClawHub and SkillHub version fields. Confirm the lockfile and installed
+  CLI agree. Old release tags do not change.
+- Run `npm run check` to verify the unpacked GitHub tarball and SkillHub
+  staging. Build the SkillHub submission from that tarball with
+  `node scripts/stage-skillhub.mjs <unpacked-package-dir> <new-staging-dir>`.
+  The command prints the metadata and file list for submission without uploading.
+- After marketplace publication, verify both public versions and run
+  `node scripts/verify-package.mjs <installed-or-unpacked-skill-dir>` against
+  the delivered content. Do not validate a marketplace copy in the source tree.
+
 - [x] Maintainer approves public repository creation/push.
 - [x] Maintainer approves ClawHub publication under MIT-0 platform terms.
 - [ ] Maintainer approves each community post.

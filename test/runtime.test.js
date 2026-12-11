@@ -435,14 +435,16 @@ test("CLI warns on truncated audit and strict mode exits 2", async () => {
 });
 
 test("CLI help and version are successful and side-effect free", async () => {
+  const { version } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   for (const [args, expected] of [
-    [["--help"], /Usage: openclaw-memory-migrator/],
-    [["--version"], /^0\.1\.0-rc\.6$/m],
+    [["--help"], null],
+    [["--version"], `${version}\n`],
   ]) {
     const stdout = capture();
     const stderr = capture();
     assert.equal(await main(args, { stdout: stdout.stream, stderr: stderr.stream }), 0);
-    assert.match(stdout.value, expected);
+    if (expected === null) assert.match(stdout.value, /Usage: openclaw-memory-migrator/);
+    else assert.equal(stdout.value, expected);
     assert.equal(stderr.value, "");
   }
 });

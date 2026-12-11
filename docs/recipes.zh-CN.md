@@ -61,6 +61,11 @@ OpenClaw，也不会退役后端。没有切槽命令。dry-run 证据审阅之�
 已知被隔离的来源内容先不放入暂存，交由所有者审阅，并在对账中记录排除项。
 不要通过改 Markdown 内容或直接改数据库来修复信任。
 
+对会返回 `stale: true` 的 OpenClaw 版本，过期索引返回空结果表示**尚未验证**，
+不表示文件确实不存在。记录提示，等索引稳定后再查。索引完成也不等于已验证
+embedding 服务。`memory status --index` 可能触发重建，不要用于只读预检。
+详见 [OpenClaw CLI 文档](https://docs.openclaw.ai/cli/memory)。
+
 ## 安全消费机器可读输出
 
 正常 JSON 只写 stdout，警告和错误只写 stderr。调用方需要
@@ -77,7 +82,7 @@ node bin/openclaw-memory-migrator.js audit \
 
 ## 分页捕获受限来源
 
-v0.1 由操作者负责来源分页。读取已安装插件的 `list --help`，固定
+来源分页由操作者负责。读取已安装插件的 `list --help`，固定
 scope/limit/offset，保留每页，并在合并后检查 ID 无遗漏、无重复。本工具不会把
 分页捕获伪称为官方插件导出。
 
