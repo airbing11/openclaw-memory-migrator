@@ -71,6 +71,12 @@ Leave known quarantined source material out of staging pending owner review,
 and record that exclusion in the reconciliation. Never use a Markdown edit or
 a database change as a trust repair in this workflow.
 
+On versions that report `stale: true` in search JSON, empty results from a
+stale index are unverified, not evidence that the file is absent. Record the
+warning and recheck after indexing settles. An index can be complete before
+embedding readiness is checked. Keep `memory status --index` out of read-only
+preflight: it can trigger reindexing. See the [OpenClaw CLI reference](https://docs.openclaw.ai/cli/memory).
+
 ## Consume machine-readable output safely
 
 Normal JSON is written only to stdout. Warnings and errors go to stderr. Add
@@ -87,7 +93,7 @@ Never merge streams before parsing JSON.
 
 ## Page a capped source export
 
-Source pagination is an operator responsibility in v0.1. Read the installed
+Source pagination is an operator responsibility. Read the installed
 plugin's `list --help`, use stable scope/limit/offset values, retain every page,
 and verify no IDs are missing or duplicated after merging. The migrator does
 not claim that page capture is an official plugin export.

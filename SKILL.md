@@ -57,19 +57,20 @@ Compatibility refresh notes:
 
 ## Invoke the CLI
 
-From this repository:
+From the installed or unpacked Skill directory, try the bundled synthetic
+export first. It requires Node.js 22+ but no OpenClaw instance or real memory.
 
-```bash
-node bin/openclaw-memory-migrator.js --help
+```text
+node examples/quickstart.js
 ```
 
-After ClawHub install (`openclaw skills install memory-core-migrator`), resolve
-the skill directory with `openclaw skills info memory-core-migrator --json` and
-run:
+Expect two normalized and audited records, two preview file names, and
+`"writes": "none"`. The helper does not run with `--apply`.
 
-```bash
-node <skill-dir>/bin/openclaw-memory-migrator.js --help
-```
+For ClawHub installs, `openclaw skills info memory-core-migrator --json`
+locates the Skill directory. Run `node bin/openclaw-memory-migrator.js --help`
+there for CLI options, or `node bin/openclaw-memory-migrator.js --version` to
+compare with the official listings linked in [README.md](README.md).
 
 The ClawHub slug is `memory-core-migrator`; the Skill/package id remains
 `openclaw-memory-migrator`.
@@ -183,7 +184,7 @@ are unique. Use `--require-complete-approximate` when that candidate scan must
 finish. Normal JSON remains on stdout; warnings and errors remain on stderr.
 Callers that need structured errors can add `--json-errors`.
 
-Deduplication is report-only in v0.1. Never delete automatically.
+Deduplication is report-only. Never delete automatically.
 
 ### 5. Render for memory-core
 
